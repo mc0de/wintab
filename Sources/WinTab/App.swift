@@ -6,6 +6,9 @@ enum Main {
     static func main() {
         MainActor.assumeIsolated {
             if CommandLine.arguments.contains("--bench") { return bench() }
+            if let i = CommandLine.arguments.firstIndex(of: "--login-item") {
+                return setLoginItem(CommandLine.arguments.dropFirst(i + 1).first == "on")
+            }
             let app = NSApplication.shared
             let delegate = AppDelegate()
             app.delegate = delegate
@@ -13,6 +16,17 @@ enum Main {
             withExtendedLifetime(delegate) { app.run() }
         }
     }
+}
+
+/// `WinTab --login-item on|off`: toggles launch at login (same as the menu item).
+private func setLoginItem(_ on: Bool) {
+    let service = SMAppService.mainApp
+    do {
+        if on { try service.register() } else { try service.unregister() }
+    } catch {
+        print("login item: \(error.localizedDescription)")
+    }
+    print("login item status: \(service.status == .enabled ? "enabled" : "not enabled (\(service.status.rawValue))")")
 }
 
 /// `WinTab --bench`: times window enumeration (needs Accessibility for the calling terminal).
